@@ -29,10 +29,14 @@ function parseKanjiApiResponse(data: KanjiApiResponse): KanjiData {
         readings: {
             kun: data.kun_readings || [],
             on: data.on_readings || [],
+            name: data.name_readings || [],
         },
         meanings: data.meanings || [],
         jlpt: data.jlpt ? (`N${data.jlpt}` as JLPTLevel) : null,
         stroke_count: data.stroke_count || 0,
+        grade: data.grade ?? null,
+        frequency: data.freq_mainichi_shinbun ?? null,
+        heisig: data.heisig_en ?? null,
     };
 }
 

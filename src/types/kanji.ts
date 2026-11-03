@@ -5,10 +5,14 @@ export interface KanjiData {
     readings: {
         kun: string[];
         on: string[];
+        name: string[];
     };
     meanings: string[];
     jlpt: JLPTLevel | null;
     stroke_count: number;
+    grade: number | null;
+    frequency: number | null; // 신문(마이니치) 사용 빈도 순위
+    heisig: string | null;
 }
 
 // Jisho API 응답 타입들
@@ -43,9 +47,13 @@ export interface KanjiApiResponse {
     kanji: string;
     kun_readings?: string[];
     on_readings?: string[];
+    name_readings?: string[];
     meanings?: string[];
     jlpt?: number | null;
     stroke_count?: number;
+    grade?: number | null;
+    freq_mainichi_shinbun?: number | null;
+    heisig_en?: string | null;
 }
 
 // 검색 소스 타입

@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import './KanjiList.css';
+import KanjiDetailModal from './KanjiDetailModal';
 import type { KanjiData } from '../types/kanji';
 
 function getKanjiStrokeGifUrl(kanji: string) {
@@ -15,6 +16,8 @@ interface KanjiListProps {
 }
 
 const KanjiList: React.FC<KanjiListProps> = ({ results }) => {
+    const [detailKanji, setDetailKanji] = useState<KanjiData | null>(null);
+
     if (results.length === 0) return <div>검색 결과가 없습니다.</div>;
     return (
         <div className='kanji-list'>
@@ -25,7 +28,14 @@ const KanjiList: React.FC<KanjiListProps> = ({ results }) => {
                         <div className='kanji-info'>
                             <h2>{kanji.kanji}</h2>
                             <div className='stroke-gif'>
-                                {gifUrl && <img src={gifUrl} alt={`${kanji.kanji} 획순`} />}
+                                {gifUrl && (
+                                    <img
+                                        src={gifUrl}
+                                        alt={`${kanji.kanji} 획순`}
+                                        width={150}
+                                        height={150}
+                                    />
+                                )}
                             </div>
                             <div className='kanji-readings on'>
                                 음독: {kanji.readings.on.join(', ')}
@@ -37,9 +47,24 @@ const KanjiList: React.FC<KanjiListProps> = ({ results }) => {
                             <div className='kanji-jlpt'>JLPT: {kanji.jlpt ?? '정보 없음'}</div>
                             <div className='kanji-stroke-count'>획수: {kanji.stroke_count}</div>
                         </div>
+                        <button
+                            type='button'
+                            className='kanji-detail-btn'
+                            onClick={() => setDetailKanji(kanji)}
+                            aria-label={`${kanji.kanji} 자세히 보기`}
+                        >
+                            자세히 보기
+                        </button>
                     </div>
                 );
             })}
+            {detailKanji && (
+                <KanjiDetailModal
+                    kanji={detailKanji}
+                    gifUrl={getKanjiStrokeGifUrl(detailKanji.kanji)}
+                    onClose={() => setDetailKanji(null)}
+                />
+            )}
         </div>
     );
 };

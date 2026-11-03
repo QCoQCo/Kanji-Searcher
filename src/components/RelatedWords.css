@@ -80,9 +80,11 @@
     text-align: center;
 }
 
+/* 추천 단어 카드: 결과 개수와 상관없이 같은 너비, 높이는 가장 긴 카드에 맞춤 */
 .recommendation-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    grid-auto-rows: 1fr;
     gap: 12px;
 }
 
@@ -226,7 +228,7 @@
     }
 
     .recommendation-grid {
-        grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
         gap: 10px;
     }
 

@@ -1,9 +1,10 @@
+/* 한자 카드: 너비는 칸 크기로 고정, 높이는 같은 결과에서 가장 긴 카드에 맞춤 (내용이 잘리지 않음) */
 .kanji-list {
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 420px));
+    grid-auto-rows: 1fr;
     justify-content: center;
-    flex-wrap: wrap;
     gap: 24px;
-    /* flex-wrap: wrap; */
     margin: 24px 0;
 }
 
@@ -14,11 +15,17 @@
     box-shadow: 0 2px 8px rgba(255, 255, 255, 0.04);
     color: #fff;
     padding: 20px 24px;
-    min-width: 600px;
-    /* max-width: 660px; */
+    min-width: 0;
+    overflow-wrap: anywhere; /* 긴 읽기·의미 목록이 카드 밖으로 넘치지 않도록 */
     display: flex;
     flex-direction: column;
     gap: 10px;
+}
+
+.stroke-gif img {
+    display: block;
+    max-width: 100%;
+    height: auto;
 }
 
 .kanji-info {
@@ -41,12 +48,41 @@
     margin-bottom: 8px;
 }
 
-.kanji-readings {
-    font-size: 1rem;
-}
-
+/* 긴 읽기·의미는 줄 수로 생략하고 전체 내용은 "자세히 보기"에서 확인
+ * 내용이 짧아도 같은 줄 수만큼 자리를 잡아, 어떤 한자든 카드 높이가 같아지도록 함 */
+.kanji-readings,
 .kanji-meanings {
     font-size: 1rem;
+    line-height: 1.5;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.kanji-readings.on {
+    -webkit-line-clamp: 1;
+    min-height: 1.5em;
+}
+
+.kanji-readings.kun,
+.kanji-meanings {
+    -webkit-line-clamp: 2;
+    min-height: 3em;
+}
+
+.kanji-detail-btn {
+    margin-top: auto;
+    align-self: flex-start;
+    padding: 8px 14px;
+    font-size: 0.9rem;
+    background: rgba(0, 255, 136, 0.1);
+    border: 1px solid rgba(0, 255, 136, 0.4);
+    color: #00ff88;
+}
+
+.kanji-detail-btn:hover {
+    background: rgba(0, 255, 136, 0.2);
+    border-color: #00ff88;
 }
 
 .kanji-jlpt,
@@ -57,14 +93,12 @@
 /* 반응형 디자인 */
 @media (max-width: 768px) {
     .kanji-list {
+        grid-template-columns: minmax(0, 500px);
         gap: 16px;
         margin: 16px 0;
     }
 
     .kanji-card {
-        min-width: 100%;
-        max-width: 500px;
-        margin: 0 auto;
         padding: 16px 20px;
     }
 
