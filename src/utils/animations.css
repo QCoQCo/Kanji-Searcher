@@ -211,6 +211,18 @@
 }
 
 /* Fade Animations */
+/* 단어 카드 등장 (검색 결과 카드·Random Words 카드 공용) */
+@keyframes card-fade-in {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
 @keyframes fade-in {
     0% {
         opacity: 0;

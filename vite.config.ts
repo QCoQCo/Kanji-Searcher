@@ -10,7 +10,6 @@ export default defineConfig({
         target: 'https://jisho.org',
         changeOrigin: true,
         rewrite: path => path.replace(/^\/jisho-api/, '/api/v1'),
-        secure: false,
       }
     }
   }
