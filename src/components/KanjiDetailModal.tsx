@@ -1,5 +1,5 @@
-import React, { useEffect, useRef } from 'react';
-import './KanjiDetailModal.css';
+import React from 'react';
+import DetailModal from './DetailModal';
 import type { KanjiData } from '../types/kanji';
 
 interface KanjiDetailModalProps {
@@ -16,20 +16,6 @@ function formatGrade(grade: number): string {
 }
 
 const KanjiDetailModal: React.FC<KanjiDetailModalProps> = ({ kanji, gifUrl, onClose }) => {
-    const dialogRef = useRef<HTMLDialogElement>(null);
-
-    // showModal()이 포커스 가두기·Esc 닫기·닫은 뒤 포커스 복귀를 처리함
-    useEffect(() => {
-        dialogRef.current?.showModal();
-    }, []);
-
-    // close 이벤트는 비동기로 오므로 기다리지 않고 바로 알림 (닫자마자 다시 열어도 무시되지 않도록)
-    // Esc로 닫을 때는 브라우저가 dialog를 닫고 onClose 이벤트로 알려줌
-    const close = () => {
-        dialogRef.current?.close();
-        onClose();
-    };
-
     // 값이 있는 항목만 표시
     const rows: { label: string; value: string }[] = [
         { label: '음독', value: kanji.readings.on.join(', ') },
@@ -47,51 +33,25 @@ const KanjiDetailModal: React.FC<KanjiDetailModalProps> = ({ kanji, gifUrl, onCl
     ].filter((row) => row.value);
 
     return (
-        <dialog
-            ref={dialogRef}
-            className='kanji-detail-modal'
-            aria-labelledby='kanji-detail-title'
-            onClose={onClose}
-            // 패널이 dialog를 꽉 채우므로 dialog 자체가 클릭되면 바깥(배경)을 누른 것
-            onClick={(e) => {
-                if (e.target === e.currentTarget) close();
-            }}
-        >
-            <div className='kanji-detail-panel'>
-                <div className='kanji-detail-header'>
-                    <h2 id='kanji-detail-title'>{kanji.kanji}</h2>
-                    <button
-                        type='button'
-                        className='kanji-detail-close'
-                        onClick={close}
-                        aria-label='닫기'
-                    >
-                        ✕
-                    </button>
-                </div>
-
-                {/* 내용이 길면 이 영역만 스크롤 (키보드로도 스크롤 가능하도록 tabIndex) */}
-                <div className='kanji-detail-body' tabIndex={0}>
-                    {gifUrl && (
-                        <img
-                            className='kanji-detail-gif'
-                            src={gifUrl}
-                            alt={`${kanji.kanji} 획순`}
-                            width={150}
-                            height={150}
-                        />
-                    )}
-                    <dl className='kanji-detail-list'>
-                        {rows.map((row) => (
-                            <div key={row.label} className='kanji-detail-row'>
-                                <dt>{row.label}</dt>
-                                <dd>{row.value}</dd>
-                            </div>
-                        ))}
-                    </dl>
-                </div>
-            </div>
-        </dialog>
+        <DetailModal title={kanji.kanji} onClose={onClose}>
+            {gifUrl && (
+                <img
+                    className='detail-gif'
+                    src={gifUrl}
+                    alt={`${kanji.kanji} 획순`}
+                    width={150}
+                    height={150}
+                />
+            )}
+            <dl className='detail-list'>
+                {rows.map((row) => (
+                    <div key={row.label} className='detail-row'>
+                        <dt>{row.label}</dt>
+                        <dd>{row.value}</dd>
+                    </div>
+                ))}
+            </dl>
+        </DetailModal>
     );
 };
 

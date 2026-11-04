@@ -43,6 +43,30 @@
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
+    padding: 0 16px; /* 오른쪽 위 + 버튼과 겹치지 않도록 (가운데 정렬 유지) */
+}
+
+/* 카드 높이를 늘리지 않도록 모서리에 띄운 상세 보기 버튼 */
+.word-detail-btn {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 1;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 1px solid #666;
+    border-radius: 50%;
+    background: #404040;
+    color: #fff;
+    font-size: 1.1rem;
+    line-height: 1;
+}
+
+.word-detail-btn:hover {
+    background: #4a4a4a;
+    border-color: #00ff88;
+    color: #00ff88;
 }
 
 .search-word-card-content {
@@ -61,11 +85,16 @@
 .search-word-card-content .reading {
     color: #b3d9ff;
     font-weight: 500;
+    /* 긴 읽기는 1줄로 생략, 전체는 + 버튼의 상세 모달에서 확인 */
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
 }
 
 .search-word-card-content .meaning {
     color: #e6e6e6;
-    max-height: 40px;
+    min-height: 2.8em; /* 짧아도 2줄 자리를 잡아 카드 높이를 맞춤 */
     overflow: hidden;
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -261,7 +290,16 @@
         padding: 16px;
     }
 
+    /* 터치하기 쉬운 크기 */
+    .word-detail-btn {
+        top: 6px;
+        right: 6px;
+        width: 40px;
+        height: 40px;
+    }
+
     .search-word-card h2 {
+        padding: 0 30px;
         font-size: 1.2rem;
         max-height: 50px;
     }

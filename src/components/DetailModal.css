@@ -1,9 +1,9 @@
 /* 모달이 열려 있는 동안 뒤 페이지 스크롤 방지 */
-html:has(.kanji-detail-modal[open]) {
+html:has(.detail-modal[open]) {
     overflow: hidden;
 }
 
-.kanji-detail-modal {
+.detail-modal {
     width: min(560px, calc(100% - 32px));
     max-width: none;
     margin: auto; /* 전역 reset의 margin: 0 때문에 dialog 기본 가운데 정렬이 사라지므로 다시 지정 */
@@ -15,22 +15,22 @@ html:has(.kanji-detail-modal[open]) {
     overflow: hidden;
 }
 
-.kanji-detail-modal[open] {
+.detail-modal[open] {
     animation: modal-slide-up 0.25s ease-out;
 }
 
-.kanji-detail-modal[open]::backdrop {
+.detail-modal[open]::backdrop {
     background: rgba(0, 0, 0, 0.7);
     animation: modal-fade-in 0.2s ease-out;
 }
 
-.kanji-detail-panel {
+.detail-panel {
     display: flex;
     flex-direction: column;
     max-height: min(85dvh, 720px);
 }
 
-.kanji-detail-header {
+.detail-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -39,13 +39,13 @@ html:has(.kanji-detail-modal[open]) {
     border-bottom: 1px solid #444;
 }
 
-.kanji-detail-header h2 {
+.detail-header h2 {
     margin: 0;
     font-size: 2.5rem;
     line-height: 1.2;
 }
 
-.kanji-detail-close {
+.detail-close {
     flex-shrink: 0;
     width: 40px;
     height: 40px;
@@ -55,17 +55,17 @@ html:has(.kanji-detail-modal[open]) {
     color: #fff;
 }
 
-.kanji-detail-close:hover {
+.detail-close:hover {
     background: #4a4a4a;
 }
 
-.kanji-detail-body {
+.detail-body {
     padding: 20px 24px 24px;
     overflow-y: auto;
     overflow-wrap: anywhere;
 }
 
-.kanji-detail-gif {
+.detail-gif {
     display: block;
     max-width: 100%;
     height: auto;
@@ -73,11 +73,11 @@ html:has(.kanji-detail-modal[open]) {
     border-radius: 8px;
 }
 
-.kanji-detail-list {
+.detail-list {
     margin: 0;
 }
 
-.kanji-detail-row {
+.detail-row {
     display: grid;
     grid-template-columns: 88px minmax(0, 1fr);
     gap: 12px;
@@ -85,38 +85,38 @@ html:has(.kanji-detail-modal[open]) {
     border-top: 1px solid #3a3a3a;
 }
 
-.kanji-detail-row dt {
+.detail-row dt {
     color: #aaa;
     font-size: 0.9rem;
 }
 
-.kanji-detail-row dd {
+.detail-row dd {
     margin: 0;
     line-height: 1.6;
 }
 
 /* 휴대폰: 화면 아래에서 올라오는 시트 */
 @media (max-width: 480px) {
-    .kanji-detail-modal {
+    .detail-modal {
         width: 100%;
         margin: auto 0 0;
         border-width: 1px 0 0;
         border-radius: 16px 16px 0 0;
     }
 
-    .kanji-detail-header {
+    .detail-header {
         padding: 12px 16px;
     }
 
-    .kanji-detail-header h2 {
+    .detail-header h2 {
         font-size: 2rem;
     }
 
-    .kanji-detail-body {
+    .detail-body {
         padding: 16px;
     }
 
-    .kanji-detail-row {
+    .detail-row {
         grid-template-columns: 72px minmax(0, 1fr);
         gap: 8px;
     }

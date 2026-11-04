@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import './WordList.css';
+import WordDetailModal from './WordDetailModal';
 import { extractKanjiFromWordObject, hasKanji, getUniqueKanji } from '../utils/kanjiExtractor';
 import { formatJLPT } from '../utils/jlpt';
 import { getWordKey } from '../utils/word';
@@ -14,6 +15,7 @@ interface WordListProps {
 
 const WordList: React.FC<WordListProps> = ({ results, onWordClick, selectedWord }) => {
     const selectedKey = selectedWord ? getWordKey(selectedWord) : null;
+    const [detailWord, setDetailWord] = useState<WordData | null>(null);
 
     const handleWordClick = (item: WordData) => {
         if (onWordClick && item) {
@@ -48,6 +50,11 @@ const WordList: React.FC<WordListProps> = ({ results, onWordClick, selectedWord 
                 const isClickable = hasKanji(kanjiText);
                 // 표기+읽기가 모두 같은 단어만 선택 표시 (읽기만 같은 동음이의어는 제외)
                 const isSelected = selectedKey !== null && getWordKey(item) === selectedKey;
+                const title = item.japanese?.[0]?.word || item.japanese?.[0]?.reading || '읽기 없음';
+                // 표기가 여러 개면 읽기가 반복되므로 중복 제거
+                const readings = [
+                    ...new Set(item.japanese?.map((j) => j.reading).filter(Boolean)),
+                ].join(', ');
 
                 return (
                     <div
@@ -66,17 +73,21 @@ const WordList: React.FC<WordListProps> = ({ results, onWordClick, selectedWord 
                                 : undefined
                         }
                     >
+                        <button
+                            type='button'
+                            className='word-detail-btn'
+                            onClick={(e) => {
+                                e.stopPropagation(); // 카드 클릭("한자 분석")이 함께 실행되지 않도록
+                                setDetailWord(item);
+                            }}
+                            aria-label={`${title} 자세히 보기`}
+                            title='자세히 보기'
+                        >
+                            +
+                        </button>
                         <div className='search-word-card-content'>
-                            <h2>
-                                {item.japanese?.[0]?.word || item.japanese?.[0]?.reading || '읽기 없음'}
-                            </h2>
-                            <div className='reading'>
-                                읽기:{' '}
-                                {item.japanese
-                                    ?.map((j) => j.reading)
-                                    .filter(Boolean)
-                                    .join(', ') || '읽기 없음'}
-                            </div>
+                            <h2>{title}</h2>
+                            <div className='reading'>읽기: {readings || '읽기 없음'}</div>
                             <div className='meaning'>
                                 의미:{' '}
                                 {item.senses
@@ -125,6 +136,9 @@ const WordList: React.FC<WordListProps> = ({ results, onWordClick, selectedWord 
                     </div>
                 );
             })}
+            {detailWord && (
+                <WordDetailModal word={detailWord} onClose={() => setDetailWord(null)} />
+            )}
         </div>
     );
 };
