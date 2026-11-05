@@ -1,7 +1,10 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
-import { searchWords, fetchKanjiInfo } from '../apis/jishoApi';
+import { searchWords, fetchKanjiInfo, isNotFoundError } from '../apis/jishoApi';
 import { isKanji } from '../utils/kanjiExtractor';
 import type { KanjiData, KanjiApiResponse, WordData, SearchSource, JLPTLevel } from '../types/kanji';
+
+// all: 보여줄 결과를 전혀 받지 못함, words: 단어 검색 실패, kanji: 일부 한자 조회 실패
+export type SearchError = 'all' | 'words' | 'kanji';
 
 interface SearchState {
     kanjiResults: KanjiData[];
@@ -10,6 +13,7 @@ interface SearchState {
     selectedWord: WordData | null;
     searchSource: SearchSource;
     hasSearched: boolean; // 검색을 한 번이라도 완료했는지 (첫 화면 안내 표시용)
+    searchError: SearchError | null;
 }
 
 interface SearchOptions {
@@ -18,8 +22,13 @@ interface SearchOptions {
 }
 
 interface UseSearchReturn extends SearchState {
-    handleSearch: (query: string, source?: SearchSource, options?: SearchOptions) => Promise<void>;
-    handleWordClick: (wordObj: WordData, extractedKanji: string, restoreWordResults?: WordData[]) => void;
+    // 결과가 화면에 반영됐으면 true (모두 실패했거나 더 최신 검색에 밀렸으면 false)
+    handleSearch: (query: string, source?: SearchSource, options?: SearchOptions) => Promise<boolean>;
+    handleWordClick: (
+        wordObj: WordData,
+        extractedKanji: string,
+        restoreWordResults?: WordData[]
+    ) => Promise<boolean>;
     handleManualSearch: (query?: string, options?: SearchOptions) => void;
 }
 
@@ -41,7 +50,6 @@ function parseKanjiApiResponse(data: KanjiApiResponse): KanjiData {
 }
 
 export function useSearch(
-    getActiveLevels: () => string[],
     onSearchComplete?: (query: string, source: SearchSource) => void
 ): UseSearchReturn {
     const [state, setState] = useState<SearchState>({
@@ -51,6 +59,7 @@ export function useSearch(
         selectedWord: null,
         searchSource: 'manual',
         hasSearched: false,
+        searchError: null,
     });
 
     // 가장 최근 검색 요청 번호 (늦게 도착한 이전 검색 결과가 최신 결과를 덮어쓰지 않도록)
@@ -64,72 +73,73 @@ export function useSearch(
 
     const handleSearch = useCallback(
         async (query: string, source: SearchSource = 'manual', options: SearchOptions = {}) => {
-            if (!query.trim()) return;
+            if (!query.trim()) return false;
 
             const requestId = ++latestRequestIdRef.current;
             const isStale = () => requestId !== latestRequestIdRef.current;
 
             setState((prev) => ({ ...prev, loading: true, searchSource: source }));
 
-            try {
-                // 단어 검색 (word-click이 아닌 경우에만)
-                let wordResults: WordData[] = [];
-                if (source !== 'word-click') {
-                    try {
-                        const data = await searchWords(query);
-                        wordResults = data.data || [];
-                    } catch (error) {
-                        console.error('Error searching words:', error);
-                        wordResults = [];
-                    }
+            // 단어 검색 (word-click이 아닌 경우에만)
+            const searchesWords = source !== 'word-click';
+            let wordResults: WordData[] = [];
+            let wordsFailed = false;
+            if (searchesWords) {
+                try {
+                    const data = await searchWords(query);
+                    wordResults = data.data || [];
+                } catch (error) {
+                    console.error('Error searching words:', error);
+                    wordsFailed = true;
                 }
-
-                // 한자 검색 (중복 글자 제거 후 병렬 요청, 입력 순서 유지)
-                const kanjiChars = Array.from(new Set(Array.from(query).filter(isKanji)));
-                const activeLevels = getActiveLevels();
-
-                const kanjiInfos = await Promise.all(
-                    kanjiChars.map(async (ch) => {
-                        try {
-                            return parseKanjiApiResponse(await fetchKanjiInfo(ch));
-                        } catch (error) {
-                            console.error(`Error fetching kanji info for ${ch}:`, error);
-                            return null;
-                        }
-                    })
-                );
-
-                const kanjiDataArr = kanjiInfos.filter(
-                    (info): info is KanjiData =>
-                        info !== null && (!info.jlpt || activeLevels.includes(info.jlpt))
-                );
-
-                if (isStale()) return;
-
-                setState((prev) => ({
-                    ...prev,
-                    kanjiResults: kanjiDataArr,
-                    wordResults: source === 'word-click' ? prev.wordResults : wordResults,
-                    loading: false,
-                    hasSearched: true,
-                }));
-
-                if (!options.silent) {
-                    onSearchCompleteRef.current?.(query, source);
-                }
-            } catch (error) {
-                console.error('Search error:', error);
-                if (isStale()) return;
-                setState((prev) => ({
-                    ...prev,
-                    kanjiResults: [],
-                    wordResults: source === 'word-click' ? prev.wordResults : [],
-                    loading: false,
-                    hasSearched: true,
-                }));
             }
+
+            // 한자 검색 (중복 글자 제거 후 병렬 요청, 입력 순서 유지)
+            // 필터는 화면에서 적용하므로 조회한 한자를 모두 보관
+            const kanjiChars = Array.from(new Set(Array.from(query).filter(isKanji)));
+            const kanjiOutcomes = await Promise.all(
+                kanjiChars.map(async (ch): Promise<KanjiData | 'not-found' | 'failed'> => {
+                    try {
+                        return parseKanjiApiResponse(await fetchKanjiInfo(ch));
+                    } catch (error) {
+                        return isNotFoundError(error) ? 'not-found' : 'failed';
+                    }
+                })
+            );
+
+            if (isStale()) return false;
+
+            const kanjiResults = kanjiOutcomes.filter(
+                (outcome): outcome is KanjiData => typeof outcome !== 'string'
+            );
+            const kanjiFailed = kanjiOutcomes.includes('failed');
+            const allFailed = searchesWords
+                ? wordsFailed && kanjiResults.length === 0
+                : kanjiOutcomes.every((outcome) => outcome === 'failed');
+
+            let searchError: SearchError | null = null;
+            if (allFailed) searchError = 'all';
+            else if (wordsFailed) searchError = 'words';
+            else if (kanjiFailed) searchError = 'kanji';
+
+            setState((prev) => ({
+                ...prev,
+                kanjiResults,
+                wordResults: searchesWords ? wordResults : prev.wordResults,
+                loading: false,
+                hasSearched: true,
+                searchError,
+            }));
+
+            // 모두 실패한 검색은 기록에 남기지 않음
+            if (allFailed) return false;
+
+            if (!options.silent) {
+                onSearchCompleteRef.current?.(query, source);
+            }
+            return true;
         },
-        [getActiveLevels]
+        []
     );
 
     const handleWordClick = useCallback(
@@ -140,7 +150,7 @@ export function useSearch(
                 // 브레드크럼으로 돌아갈 때는 클릭 당시의 단어 목록을 복원 (word-click 검색은 목록을 새로 가져오지 않음)
                 wordResults: restoreWordResults ?? prev.wordResults,
             }));
-            handleSearch(extractedKanji, 'word-click');
+            return handleSearch(extractedKanji, 'word-click');
         },
         [handleSearch]
     );

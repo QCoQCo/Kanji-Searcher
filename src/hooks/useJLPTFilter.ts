@@ -16,7 +16,6 @@ export const useJLPTFilter = () => {
         setSelectedLevels((prev) => ({ ...prev, [level]: checked }));
     };
 
-    // 레벨이 바뀔 때만 새 함수를 만들어, 이를 의존하는 콜백(useSearch)이 매 렌더 재생성되지 않게 함
     const getActiveLevels = useCallback(
         () => JLPT_LEVELS.filter((level) => selectedLevels[level]),
         [selectedLevels]

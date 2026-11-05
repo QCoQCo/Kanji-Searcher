@@ -59,7 +59,7 @@ const WordBankPage: React.FC = () => {
                                     .join(', ');
                                 return (
                                     <li key={item.key} className='word-bank-item'>
-                                        <div className='word-bank-japanese'>
+                                        <div className='word-bank-japanese' lang='ja'>
                                             {jp?.word && (
                                                 <span className='word-bank-word'>{jp.word}</span>
                                             )}

@@ -2,9 +2,12 @@ import React, { useState, useEffect } from 'react';
 import './RelatedWords.css';
 import { searchWords } from '../apis/jishoApi';
 import { extractKanjiFromWordObject } from '../utils/kanjiExtractor';
-import { formatJLPT, matchesJLPTLevels } from '../utils/jlpt';
+import { formatJLPT, passesJLPTFilter } from '../utils/jlpt';
 import { getWordKey } from '../utils/word';
 import type { WordData } from '../types/kanji';
+
+const MAX_KANJI_TO_SEARCH = 3;
+const MAX_RECOMMENDATIONS = 8;
 
 interface RelatedWordsProps {
     currentKanji: string[];
@@ -17,25 +20,26 @@ const RelatedWords: React.FC<RelatedWordsProps> = ({
     onWordClick,
     currentJLPTLevels,
 }) => {
-    const [recommendations, setRecommendations] = useState<WordData[]>([]);
+    const [words, setWords] = useState<WordData[]>([]);
     const [loading, setLoading] = useState(false);
+    const [failed, setFailed] = useState(false);
+    const [retryCount, setRetryCount] = useState(0);
     const [activeTab, setActiveTab] = useState<'kanji' | 'jlpt'>('kanji');
 
     // 부모가 렌더마다 새 배열을 넘겨도 내용이 같으면 재요청하지 않도록 원시값 키로 비교
     const kanjiKey = currentKanji.join('');
-    const levelsKey = currentJLPTLevels.join(',');
 
     useEffect(() => {
         if (!kanjiKey) return;
 
         let cancelled = false;
-        const kanjiList = Array.from(kanjiKey).slice(0, 3); // 최대 3개 한자만 검색
-        const levels = levelsKey ? levelsKey.split(',') : [];
+        const kanjiList = Array.from(kanjiKey).slice(0, MAX_KANJI_TO_SEARCH);
 
         const fetchRelatedWords = async () => {
             setLoading(true);
+            setFailed(false);
 
-            // 각 한자로 병렬 검색하여 관련 단어 수집
+            // 각 한자로 병렬 검색하여 관련 단어 수집 (실패한 요청은 null)
             const results = await Promise.all(
                 kanjiList.map(async (kanji) => {
                     try {
@@ -43,7 +47,7 @@ const RelatedWords: React.FC<RelatedWordsProps> = ({
                         return (data.data || []) as WordData[];
                     } catch (error) {
                         console.error(`Error fetching related words for ${kanji}:`, error);
-                        return [];
+                        return null;
                     }
                 })
             );
@@ -52,14 +56,14 @@ const RelatedWords: React.FC<RelatedWordsProps> = ({
             if (cancelled) return;
 
             const uniqueWords = new Map<string, WordData>();
-            for (const word of results.flat()) {
+            for (const word of results.flatMap((result) => result ?? [])) {
                 if (extractKanjiFromWordObject(word).length === 0) continue;
-                // JLPT 레벨 필터링 (선택된 레벨이 없으면 전체 허용)
-                if (levels.length > 0 && !matchesJLPTLevels(word.jlpt, levels)) continue;
                 uniqueWords.set(getWordKey(word), word);
             }
 
-            setRecommendations(Array.from(uniqueWords.values()).slice(0, 8)); // 최대 8개만 표시
+            setWords(Array.from(uniqueWords.values()));
+            // 일부만 실패해도 보여줄 단어가 있으면 그대로 표시
+            setFailed(uniqueWords.size === 0 && results.includes(null));
             setLoading(false);
         };
 
@@ -68,7 +72,7 @@ const RelatedWords: React.FC<RelatedWordsProps> = ({
         return () => {
             cancelled = true;
         };
-    }, [kanjiKey, levelsKey]);
+    }, [kanjiKey, retryCount]);
 
     const handleWordClick = (word: WordData) => {
         if (!word) return;
@@ -84,6 +88,18 @@ const RelatedWords: React.FC<RelatedWordsProps> = ({
     };
 
     if (currentKanji.length === 0) return null;
+
+    // 필터는 표시할 때 적용 (체크를 바꿔도 재요청하지 않음)
+    const filteredWords = words.filter((word) => passesJLPTFilter(word.jlpt, currentJLPTLevels));
+    const tabWords =
+        activeTab === 'jlpt' ? filteredWords.filter((word) => word.jlpt?.length) : filteredWords;
+    const visibleWords = tabWords.slice(0, MAX_RECOMMENDATIONS);
+
+    const getEmptyMessage = () => {
+        if (words.length === 0) return '관련 단어를 찾을 수 없습니다';
+        if (filteredWords.length === 0) return '선택한 JLPT 레벨에 맞는 단어가 없습니다';
+        return 'JLPT 레벨 정보가 있는 관련 단어가 없습니다';
+    };
 
     return (
         <div className='related-words-container'>
@@ -110,46 +126,26 @@ const RelatedWords: React.FC<RelatedWordsProps> = ({
                     <div className='mini-spinner'></div>
                     <span>관련 단어 검색 중...</span>
                 </div>
+            ) : failed ? (
+                <div className='no-recommendations' role='alert'>
+                    <p>추천 단어를 불러오지 못했습니다</p>
+                    <button
+                        type='button'
+                        className='search-retry-btn'
+                        onClick={() => setRetryCount((count) => count + 1)}
+                    >
+                        다시 시도
+                    </button>
+                </div>
             ) : (
                 <div className='related-words-content'>
-                    {activeTab === 'kanji' && (
-                        <div className='kanji-recommendations'>
-                            <p className='recommendation-desc'>
-                                현재 한자 <strong>{currentKanji.join(', ')}</strong>와 관련된 단어들
-                            </p>
-                            <div className='recommendation-grid'>
-                                {recommendations.map((word, idx) => (
-                                    <button
-                                        key={idx}
-                                        className='recommendation-card'
-                                        onClick={() => handleWordClick(word)}
-                                    >
-                                        <div className='rec-word'>
-                                            {word.japanese?.[0]?.word ||
-                                                word.japanese?.[0]?.reading ||
-                                                '읽기 없음'}
-                                        </div>
-                                        <div className='rec-reading'>
-                                            {word.japanese?.[0]?.reading || '읽기 없음'}
-                                        </div>
-                                        <div className='rec-meaning'>
-                                            {word.senses
-                                                ?.flatMap((sense) => sense.english_definitions || [])
-                                                .filter(Boolean)
-                                                .slice(0, 2)
-                                                .join(', ') || '의미 없음'}
-                                        </div>
-                                        {word.jlpt?.[0] && (
-                                            <span className='rec-jlpt'>{formatJLPT(word.jlpt[0])}</span>
-                                        )}
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
-                    )}
-
-                    {activeTab === 'jlpt' && (
-                        <div className='jlpt-recommendations'>
+                    {activeTab === 'kanji' ? (
+                        <p className='recommendation-desc'>
+                            현재 한자 <strong lang='ja'>{currentKanji.join(', ')}</strong>와 관련된
+                            단어들
+                        </p>
+                    ) : (
+                        <>
                             <p className='recommendation-desc'>
                                 현재 JLPT 레벨에서 학습하면 좋은 단어들
                             </p>
@@ -163,41 +159,42 @@ const RelatedWords: React.FC<RelatedWordsProps> = ({
                                     </span>
                                 ))}
                             </div>
-                            <div className='recommendation-grid'>
-                                {recommendations
-                                    .filter((word) => word.jlpt && word.jlpt.length > 0)
-                                    .map((word, idx) => (
-                                        <button
-                                            key={idx}
-                                            className='recommendation-card'
-                                            onClick={() => handleWordClick(word)}
-                                        >
-                                            <div className='rec-word'>
-                                                {word.japanese[0]?.word ||
-                                                    word.japanese[0]?.reading}
-                                            </div>
-                                            <div className='rec-reading'>
-                                                {word.japanese[0]?.reading}
-                                            </div>
-                                            <div className='rec-meaning'>
-                                                {word.senses
-                                                    .flatMap((sense) => sense.english_definitions)
-                                                    .slice(0, 2)
-                                                    .join(', ')}
-                                            </div>
-                                            <span className='rec-jlpt'>
-                                                {word.jlpt?.[0] && formatJLPT(word.jlpt[0])}
-                                            </span>
-                                        </button>
-                                    ))}
-                            </div>
-                        </div>
+                        </>
                     )}
 
-                    {recommendations.length === 0 && !loading && (
+                    {visibleWords.length > 0 ? (
+                        <div className='recommendation-grid'>
+                            {visibleWords.map((word) => (
+                                <button
+                                    key={getWordKey(word)}
+                                    className='recommendation-card'
+                                    onClick={() => handleWordClick(word)}
+                                >
+                                    <div className='rec-word' lang='ja'>
+                                        {word.japanese?.[0]?.word ||
+                                            word.japanese?.[0]?.reading ||
+                                            '읽기 없음'}
+                                    </div>
+                                    <div className='rec-reading' lang='ja'>
+                                        {word.japanese?.[0]?.reading || '읽기 없음'}
+                                    </div>
+                                    <div className='rec-meaning'>
+                                        {word.senses
+                                            ?.flatMap((sense) => sense.english_definitions || [])
+                                            .filter(Boolean)
+                                            .slice(0, 2)
+                                            .join(', ') || '의미 없음'}
+                                    </div>
+                                    {word.jlpt?.[0] && (
+                                        <span className='rec-jlpt'>{formatJLPT(word.jlpt[0])}</span>
+                                    )}
+                                </button>
+                            ))}
+                        </div>
+                    ) : (
                         <div className='no-recommendations'>
                             <div className='no-rec-icon'>🤔</div>
-                            <p>관련 단어를 찾을 수 없습니다</p>
+                            <p>{getEmptyMessage()}</p>
                             <small>다른 한자나 단어로 검색해보세요</small>
                         </div>
                     )}

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import type { WordData } from '../types/kanji';
-import { readStorageArray, writeStorage, removeStorage } from '../utils/storage';
+import { readStorageArray, writeStorage, removeStorage, subscribeStorage } from '../utils/storage';
 import { getWordKey } from '../utils/word';
 
 export interface WordBankItem {
@@ -24,11 +24,15 @@ const isWordBankItem = (item: unknown): item is WordBankItem => {
     );
 };
 
+const readWordBank = () =>
+    readStorageArray(STORAGE_KEY, (item) => (isWordBankItem(item) ? item : null));
+
 export const useWordBank = () => {
     // 지연 초기화로 첫 렌더부터 저장된 단어 사용
-    const [items, setItems] = useState<WordBankItem[]>(() =>
-        readStorageArray(STORAGE_KEY, (item) => (isWordBankItem(item) ? item : null))
-    );
+    const [items, setItems] = useState<WordBankItem[]>(readWordBank);
+
+    // 다른 탭의 변경을 반영 (오래된 목록으로 덮어써서 다른 탭의 저장이 사라지지 않도록)
+    useEffect(() => subscribeStorage(STORAGE_KEY, () => setItems(readWordBank())), []);
 
     // 단어장이 바뀔 때마다 저장 (state updater 안에서 부수효과를 일으키지 않도록 effect로 분리)
     useEffect(() => {

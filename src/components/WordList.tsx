@@ -86,8 +86,8 @@ const WordList: React.FC<WordListProps> = ({ results, onWordClick, selectedWord 
                             +
                         </button>
                         <div className='search-word-card-content'>
-                            <h2>{title}</h2>
-                            <div className='reading'>읽기: {readings || '읽기 없음'}</div>
+                            <h2 lang='ja'>{title}</h2>
+                            <div className='reading'>읽기: <span lang='ja'>{readings || '읽기 없음'}</span></div>
                             <div className='meaning'>
                                 의미:{' '}
                                 {item.senses
@@ -106,6 +106,7 @@ const WordList: React.FC<WordListProps> = ({ results, onWordClick, selectedWord 
                                             <button
                                                 key={charIdx}
                                                 className='kanji-char-btn'
+                                                lang='ja'
                                                 onClick={(e) => {
                                                     e.stopPropagation();
                                                     if (onWordClick) {

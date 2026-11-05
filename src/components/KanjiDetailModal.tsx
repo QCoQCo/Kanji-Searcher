@@ -17,10 +17,10 @@ function formatGrade(grade: number): string {
 
 const KanjiDetailModal: React.FC<KanjiDetailModalProps> = ({ kanji, gifUrl, onClose }) => {
     // 값이 있는 항목만 표시
-    const rows: { label: string; value: string }[] = [
-        { label: '음독', value: kanji.readings.on.join(', ') },
-        { label: '훈독', value: kanji.readings.kun.join(', ') },
-        { label: '이름 읽기', value: kanji.readings.name.join(', ') },
+    const rows: { label: string; value: string; lang?: string }[] = [
+        { label: '음독', value: kanji.readings.on.join(', '), lang: 'ja' },
+        { label: '훈독', value: kanji.readings.kun.join(', '), lang: 'ja' },
+        { label: '이름 읽기', value: kanji.readings.name.join(', '), lang: 'ja' },
         { label: '의미', value: kanji.meanings.join(', ') },
         { label: 'JLPT', value: kanji.jlpt ?? '' },
         { label: '학년', value: kanji.grade !== null ? formatGrade(kanji.grade) : '' },
@@ -47,7 +47,7 @@ const KanjiDetailModal: React.FC<KanjiDetailModalProps> = ({ kanji, gifUrl, onCl
                 {rows.map((row) => (
                     <div key={row.label} className='detail-row'>
                         <dt>{row.label}</dt>
-                        <dd>{row.value}</dd>
+                        <dd lang={row.lang}>{row.value}</dd>
                     </div>
                 ))}
             </dl>

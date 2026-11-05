@@ -26,7 +26,7 @@ const KanjiList: React.FC<KanjiListProps> = ({ results }) => {
                 return (
                     <div key={idx} className='kanji-card'>
                         <div className='kanji-info'>
-                            <h2>{kanji.kanji}</h2>
+                            <h2 lang='ja'>{kanji.kanji}</h2>
                             <div className='stroke-gif'>
                                 {gifUrl && (
                                     <img
@@ -38,10 +38,10 @@ const KanjiList: React.FC<KanjiListProps> = ({ results }) => {
                                 )}
                             </div>
                             <div className='kanji-readings on'>
-                                음독: {kanji.readings.on.join(', ')}
+                                음독: <span lang='ja'>{kanji.readings.on.join(', ')}</span>
                             </div>
                             <div className='kanji-readings kun'>
-                                훈독: {kanji.readings.kun.join(', ')}
+                                훈독: <span lang='ja'>{kanji.readings.kun.join(', ')}</span>
                             </div>
                             <div className='kanji-meanings'>의미: {kanji.meanings.join(', ')}</div>
                             <div className='kanji-jlpt'>JLPT: {kanji.jlpt ?? '정보 없음'}</div>

@@ -40,3 +40,15 @@ export function removeStorage(key: string): void {
         console.warn(`Failed to remove localStorage key "${key}":`, error);
     }
 }
+
+/**
+ * 다른 탭에서 해당 키가 바뀌면 콜백 호출 (전체 삭제 시 key는 null). 구독 해제 함수를 반환
+ * 값이 같으면 이벤트가 오지 않으므로, 받은 값을 다시 저장해도 탭끼리 무한 반복되지 않음
+ */
+export function subscribeStorage(key: string, onChange: () => void): () => void {
+    const handleStorage = (event: StorageEvent) => {
+        if (event.key === key || event.key === null) onChange();
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+}

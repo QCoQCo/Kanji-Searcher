@@ -52,7 +52,15 @@ const Breadcrumb: React.FC<BreadcrumbProps> = ({ items, onItemClick, onClear }) 
                             ).toLocaleTimeString()})`}
                         >
                             <span className='breadcrumb-icon'>{getIcon(item.type)}</span>
-                            <span className='breadcrumb-label'>{item.label}</span>
+                            {item.type === 'kanji-click' ? (
+                                <span className='breadcrumb-label'>
+                                    한자: <span lang='ja'>{item.query}</span>
+                                </span>
+                            ) : (
+                                <span className='breadcrumb-label' lang='ja'>
+                                    {item.label}
+                                </span>
+                            )}
                         </button>
                     </React.Fragment>
                 ))}

@@ -10,14 +10,14 @@ export function normalizeJLPT(tag: string): JLPTLevel | null {
 }
 
 /**
- * 단어의 JLPT 태그 목록 중 하나라도 주어진 레벨에 포함되는지 확인
+ * JLPT 필터 통과 여부: 태그 중 하나라도 켜진 레벨에 포함되면 통과
+ * JLPT 정보가 없는 단어·한자는 걸러낼 기준이 없으므로 항상 통과
  */
-export function matchesJLPTLevels(tags: string[] | undefined, levels: string[]): boolean {
-    if (!tags) return false;
-    return tags.some((tag) => {
-        const level = normalizeJLPT(tag);
-        return level !== null && levels.includes(level);
-    });
+export function passesJLPTFilter(tags: string[] | undefined, levels: string[]): boolean {
+    const tagLevels = (tags ?? [])
+        .map(normalizeJLPT)
+        .filter((level): level is JLPTLevel => level !== null);
+    return tagLevels.length === 0 || tagLevels.some((level) => levels.includes(level));
 }
 
 /**

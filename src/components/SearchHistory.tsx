@@ -52,7 +52,9 @@ const SearchHistory: React.FC<SearchHistoryProps> = ({
             >
                 <div className='item-main'>
                     <span className='item-icon'>{getTypeIcon(item.type)}</span>
-                    <span className='item-query'>{item.query}</span>
+                    <span className='item-query' lang='ja'>
+                        {item.query}
+                    </span>
                     {item.frequency > 1 && (
                         <span className='item-frequency'>×{item.frequency}</span>
                     )}
@@ -109,9 +111,17 @@ const SearchHistory: React.FC<SearchHistoryProps> = ({
         const file = e.target.files?.[0];
         if (!file) return;
 
-        const success = await onImport(file, importMode);
-        if (success) {
-            alert(`검색 기록을 성공적으로 ${importMode === 'merge' ? '병합' : '대체'}했습니다.`);
+        const confirmed =
+            importMode !== 'replace' ||
+            window.confirm('기존 검색 기록을 모두 지우고 가져온 기록으로 바꿉니다. 계속할까요?');
+
+        if (confirmed) {
+            const success = await onImport(file, importMode);
+            if (success) {
+                alert(
+                    `검색 기록을 성공적으로 ${importMode === 'merge' ? '병합' : '대체'}했습니다.`
+                );
+            }
         }
 
         // 파일 입력 초기화

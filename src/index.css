@@ -92,6 +92,11 @@ button {
     font-family: 'Pretendard Variable', Pretendard, sans-serif;
     color: #fff;
 }
+/* 일본어 표시 요소: 한자가 한국어·중국어 글꼴 모양으로 나오지 않도록 일본어 글꼴을 먼저 사용 */
+:lang(ja) {
+    font-family: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', YuGothic, Meiryo,
+        'Noto Sans JP', 'Noto Sans CJK JP', 'Pretendard Variable', Pretendard, sans-serif;
+}
 button {
     border: none;
     background-color: transparent;

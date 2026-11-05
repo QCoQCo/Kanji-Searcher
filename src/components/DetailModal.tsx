@@ -11,6 +11,8 @@ interface DetailModalProps {
 const DetailModal: React.FC<DetailModalProps> = ({ title, onClose, children }) => {
     const dialogRef = useRef<HTMLDialogElement>(null);
     const titleId = useId();
+    // 마우스를 누르기 시작한 곳이 바깥인지 기록 (안에서 글자를 드래그하다 바깥에서 놓아도 닫히지 않도록)
+    const pressedOutsideRef = useRef(false);
 
     // showModal()이 포커스 가두기·Esc 닫기·닫은 뒤 포커스 복귀를 처리함
     useEffect(() => {
@@ -34,14 +36,19 @@ const DetailModal: React.FC<DetailModalProps> = ({ title, onClose, children }) =
                 close();
             }}
             onClose={onClose}
-            // 패널이 dialog를 꽉 채우므로 dialog 자체가 클릭되면 바깥(배경)을 누른 것
+            // 패널이 dialog를 꽉 채우므로 dialog 자체가 눌리면 바깥(배경)을 누른 것
+            onMouseDown={(e) => {
+                pressedOutsideRef.current = e.target === e.currentTarget;
+            }}
             onClick={(e) => {
-                if (e.target === e.currentTarget) close();
+                if (e.target === e.currentTarget && pressedOutsideRef.current) close();
             }}
         >
             <div className='detail-panel'>
                 <div className='detail-header'>
-                    <h2 id={titleId}>{title}</h2>
+                    <h2 id={titleId} lang='ja'>
+                        {title}
+                    </h2>
                     {/* 열릴 때 포커스를 받는 첫 버튼. 저장처럼 상태를 바꾸는 버튼은 이 앞에 두지 않음 */}
                     <button type='button' className='detail-close' onClick={close} aria-label='닫기'>
                         ✕

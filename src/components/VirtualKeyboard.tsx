@@ -27,7 +27,7 @@ const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({
     const keyboardLayout = [
         ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
         ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l'],
-        ['z', 'x', 'c', 'v', 'b', 'n', 'm'],
+        ['z', 'x', 'c', 'v', 'b', 'n', 'm', "'", '-'],
     ];
 
     const handleKeyClick = (key: string) => {
@@ -40,7 +40,7 @@ const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({
         <div className='keyboard-overlay'>
             <div className='keyboard-container'>
                 <div className='keyboard-header'>
-                    <div className='keyboard-display'>
+                    <div className='keyboard-display' lang='ja'>
                         <span className='converted-text'>{convertedText}</span>
                         <span className='input-buffer'>{inputBuffer}</span>
                         <span className='cursor'>|</span>

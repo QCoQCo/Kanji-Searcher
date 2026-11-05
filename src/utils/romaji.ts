@@ -66,7 +66,11 @@ const ROMAJI_MAP: Record<string, string> = {
 
     // わ행
     wa: 'わ', wi: 'うぃ', we: 'うぇ', wo: 'を',
-    vu: 'ゔ',
+    vu: 'ゔ', va: 'ゔぁ', vi: 'ゔぃ', ve: 'ゔぇ', vo: 'ゔぉ',
+
+    // 외래어 표기
+    tsa: 'つぁ', tsi: 'つぃ', tse: 'つぇ', tso: 'つぉ',
+    thi: 'てぃ', dhi: 'でぃ', ye: 'いぇ',
 
     // 작은 글자 (x- / l- 접두)
     xa: 'ぁ', xi: 'ぃ', xu: 'ぅ', xe: 'ぇ', xo: 'ぉ',
@@ -107,6 +111,12 @@ export function convertRomaji(input: string, final = false): ConversionResult {
     while (i < text.length) {
         const ch = text[i];
         const next = text[i + 1];
+
+        // 구분 기호: 앞의 n을 ん으로 끊기만 하고 글자로 남지 않음 (tan'i → たんい, hon'ya → ほんや)
+        if (ch === "'") {
+            i += 1;
+            continue;
+        }
 
         // ん 처리
         if (ch === 'n') {

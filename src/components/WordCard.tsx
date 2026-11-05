@@ -58,7 +58,7 @@ const WordCard: React.FC<WordCardProps> = ({ word, mode, front, isSaved, onToggl
             </button>
 
             {showJapanese && (
-                <div className='japanese-text'>
+                <div className='japanese-text' lang='ja'>
                     {word.japanese.map((jp, index) => {
                         // 단어 앞면에서는 읽기도 가림 (한자 읽기 연습) — 가나 전용 단어는 읽기가 곧 표기이므로 표시
                         const hideReading =

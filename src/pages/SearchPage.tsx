@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import JLPTFilter from '../components/JLPTFilter';
 import KanjiList from '../components/KanjiList';
 import WordList from '../components/WordList';
@@ -11,8 +11,16 @@ import { useSearchHistory } from '../hooks/useSearchHistory';
 import { useVirtualKeyboard } from '../hooks/useVirtualKeyboard';
 import { useBreadcrumb } from '../hooks/useBreadcrumb';
 import { useSearch } from '../hooks/useSearch';
+import type { SearchError } from '../hooks/useSearch';
+import { passesJLPTFilter } from '../utils/jlpt';
 import type { BreadcrumbItem, WordData } from '../types/kanji';
 import './SearchPage.css';
+
+const SEARCH_ERROR_MESSAGES: Record<SearchError, string> = {
+    all: '검색에 실패했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.',
+    words: '단어 검색에 실패해 일부 결과만 표시합니다.',
+    kanji: '일부 한자 정보를 불러오지 못했습니다.',
+};
 
 const SearchPage: React.FC = () => {
     const [query, setQuery] = useState('');
@@ -38,30 +46,47 @@ const SearchPage: React.FC = () => {
         selectedWord,
         searchSource,
         hasSearched,
+        searchError,
         handleSearch,
         handleWordClick,
         handleManualSearch,
-    } = useSearch(getActiveLevels, (query, source) => {
+    } = useSearch((query, source) => {
         if (source === 'manual') {
             addToHistory(query);
             breadcrumb.addBreadcrumbItem(query, 'manual');
         }
     });
 
+    // "다시 시도" 버튼이 다시 실행할 마지막 검색 동작
+    const lastActionRef = useRef<(() => void) | null>(null);
+
+    // 필터는 표시할 때 적용 (체크를 바꾸면 재요청 없이 바로 반영)
+    const activeLevels = getActiveLevels();
+    const visibleKanji = kanjiResults.filter((kanji) =>
+        passesJLPTFilter(kanji.jlpt ? [kanji.jlpt] : undefined, activeLevels)
+    );
+    const visibleWords = wordResults.filter((word) => passesJLPTFilter(word.jlpt, activeLevels));
+    const hiddenCounts = [
+        { label: '한자', count: kanjiResults.length - visibleKanji.length },
+        { label: '단어', count: wordResults.length - visibleWords.length },
+    ].filter(({ count }) => count > 0);
+
     // Word card 클릭 핸들러
     const handleWordClickWrapper = (wordObj: WordData, extractedKanji: string) => {
+        lastActionRef.current = () => handleWordClickWrapper(wordObj, extractedKanji);
         setQuery(extractedKanji);
 
-        // 브레드크럼에 추가
-        const isKanjiClick = Array.from(extractedKanji).length === 1; // 확장 영역 한자(서로게이트 쌍) 대응
-        breadcrumb.addBreadcrumbItem(
-            extractedKanji,
-            isKanjiClick ? 'kanji-click' : 'word-click',
-            wordObj,
-            wordResults // 돌아왔을 때 같은 단어 목록을 보여주기 위해 함께 저장
-        );
+        handleWordClick(wordObj, extractedKanji).then((succeeded) => {
+            if (!succeeded) return; // 실패한 검색은 경로에 남기지 않음
 
-        handleWordClick(wordObj, extractedKanji);
+            const isKanjiClick = Array.from(extractedKanji).length === 1; // 확장 영역 한자(서로게이트 쌍) 대응
+            breadcrumb.addBreadcrumbItem(
+                extractedKanji,
+                isKanjiClick ? 'kanji-click' : 'word-click',
+                wordObj,
+                wordResults // 돌아왔을 때 같은 단어 목록을 보여주기 위해 함께 저장
+            );
+        });
 
         // 한자 결과로 스크롤 (검색 완료 후)
         setTimeout(() => {
@@ -74,7 +99,9 @@ const SearchPage: React.FC = () => {
 
     // 새로운 manual 검색 시 선택된 word 초기화
     const handleManualSearchWrapper = (q?: string) => {
-        handleManualSearch(q || query);
+        const term = q || query;
+        lastActionRef.current = () => handleManualSearchWrapper(term);
+        handleManualSearch(term);
     };
 
     // 검색 기록 클릭: 검색창에도 해당 검색어를 채운 뒤 검색
@@ -85,6 +112,7 @@ const SearchPage: React.FC = () => {
 
     // 브레드크럼 네비게이션 핸들러
     const handleBreadcrumbClick = (item: BreadcrumbItem) => {
+        lastActionRef.current = () => handleBreadcrumbClick(item);
         const navigatedItem = breadcrumb.navigateToBreadcrumbItem(item);
         setQuery(navigatedItem.query);
 
@@ -127,11 +155,14 @@ const SearchPage: React.FC = () => {
             <div className='search-bar'>
                 <input
                     type='text'
+                    lang='ja'
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder='Search for a kanji or word'
                     onKeyDown={(e) => {
-                        if (e.key === 'Enter') handleManualSearchWrapper();
+                        // 입력기 조합 중 Enter는 변환 확정용 (Safari는 keyCode 229로만 구분됨)
+                        const isComposing = e.nativeEvent.isComposing || e.keyCode === 229;
+                        if (e.key === 'Enter' && !isComposing) handleManualSearchWrapper();
                     }}
                 />
                 <button className='search-btn' onClick={() => handleManualSearchWrapper()}>
@@ -172,10 +203,23 @@ const SearchPage: React.FC = () => {
                 </div>
             ) : (
                 <>
+                    {searchError && (
+                        <div className='search-error' role='alert'>
+                            <p>{SEARCH_ERROR_MESSAGES[searchError]}</p>
+                            <button
+                                type='button'
+                                className='search-retry-btn'
+                                onClick={() => lastActionRef.current?.()}
+                            >
+                                다시 시도
+                            </button>
+                        </div>
+                    )}
+
                     {searchSource === 'word-click' && selectedWord && (
                         <div className='selected-word-banner'>
                             📖 선택한 단어:{' '}
-                            <strong>
+                            <strong lang='ja'>
                                 {selectedWord.japanese?.[0]?.word ||
                                     selectedWord.japanese?.[0]?.reading}
                             </strong>
@@ -183,29 +227,44 @@ const SearchPage: React.FC = () => {
                         </div>
                     )}
 
+                    {hiddenCounts.length > 0 && (
+                        <p className='jlpt-hidden-notice' role='status'>
+                            JLPT 필터로{' '}
+                            {hiddenCounts.map(({ label, count }) => `${label} ${count}개`).join(', ')}
+                            를 숨겼습니다.
+                        </p>
+                    )}
+
                     {kanjiResults.length > 0 && (
                         <div className='results-section'>
-                            <div className='section-header'>
-                                <h2>🔸 한자 상세 정보</h2>
-                                <span className='result-count'>{kanjiResults.length}개 한자</span>
-                            </div>
-                            <KanjiList results={kanjiResults} />
+                            {visibleKanji.length > 0 && (
+                                <>
+                                    <div className='section-header'>
+                                        <h2>🔸 한자 상세 정보</h2>
+                                        <span className='result-count'>
+                                            {visibleKanji.length}개 한자
+                                        </span>
+                                    </div>
+                                    <KanjiList results={visibleKanji} />
+                                </>
+                            )}
+                            {/* 숨겨진 한자도 넘겨서 필터를 바꿔도 다시 요청하지 않게 함 */}
                             <RelatedWords
                                 currentKanji={kanjiResults.map((k) => k.kanji)}
                                 onWordClick={handleWordClickWrapper}
-                                currentJLPTLevels={getActiveLevels()}
+                                currentJLPTLevels={activeLevels}
                             />
                         </div>
                     )}
 
-                    {wordResults.length > 0 && (
+                    {visibleWords.length > 0 && (
                         <div className='results-section'>
                             <div className='section-header'>
                                 <h2>📚 관련 단어</h2>
-                                <span className='result-count'>{wordResults.length}개 단어</span>
+                                <span className='result-count'>{visibleWords.length}개 단어</span>
                             </div>
                             <WordList
-                                results={wordResults}
+                                results={visibleWords}
                                 onWordClick={handleWordClickWrapper}
                                 selectedWord={selectedWord}
                             />
@@ -214,6 +273,7 @@ const SearchPage: React.FC = () => {
 
                     {kanjiResults.length === 0 &&
                         wordResults.length === 0 &&
+                        !searchError &&
                         (hasSearched ? (
                             <div className='no-results'>
                                 <div className='no-results-icon'>🔍</div>

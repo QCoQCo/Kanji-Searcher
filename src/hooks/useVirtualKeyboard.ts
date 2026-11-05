@@ -98,8 +98,8 @@ export function useVirtualKeyboard() {
                 handleSpace();
             } else if (event.key === 'Escape') {
                 hideKeyboard();
-            } else if (event.key.length === 1 && /^[a-zA-Z-]$/.test(event.key)) {
-                // 알파벳과 장음(-)만 처리
+            } else if (event.key.length === 1 && /^[a-zA-Z'-]$/.test(event.key)) {
+                // 알파벳, 장음(-), ん 구분 기호(')만 처리
                 handleAddToBuffer(event.key.toLowerCase());
             }
         };

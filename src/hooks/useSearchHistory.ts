@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { hasKanji, isOnlyKanji } from '../utils/kanjiExtractor';
-import { readStorageArray, writeStorage, removeStorage } from '../utils/storage';
+import { readStorageArray, writeStorage, removeStorage, subscribeStorage } from '../utils/storage';
 
 export interface SearchHistoryItem {
     query: string;
@@ -11,6 +11,7 @@ export interface SearchHistoryItem {
 }
 
 const STORAGE_KEY = 'kanjiSearchHistory';
+const MAX_HISTORY_ITEMS = 50;
 
 // 검색어를 분석해 기록 타입 판정
 const getSearchType = (query: string): SearchHistoryItem['type'] =>
@@ -39,11 +40,52 @@ const normalizeHistoryItem = (item: unknown): SearchHistoryItem | null => {
     return { query: item.query, timestamp: item.timestamp, frequency, isFavorite, type };
 };
 
+const readHistory = () => readStorageArray(STORAGE_KEY, normalizeHistoryItem);
+
+// 최신순 목록을 개수 제한에 맞춤: 즐겨찾기는 모두 남기고 오래된 일반 기록부터 제거
+// (즐겨찾기만으로 제한을 채워도 방금 검색한 일반 기록 1개는 남김)
+const trimHistory = (items: SearchHistoryItem[]): SearchHistoryItem[] => {
+    const favoriteCount = items.filter((item) => item.isFavorite).length;
+    let remaining = Math.max(MAX_HISTORY_ITEMS - favoriteCount, 1);
+    return items.filter((item) => {
+        if (item.isFavorite) return true;
+        remaining -= 1;
+        return remaining >= 0;
+    });
+};
+
+const sortByRecent = (items: SearchHistoryItem[]): SearchHistoryItem[] =>
+    [...items].sort((a, b) => b.timestamp - a.timestamp);
+
+// 같은 검색어는 하나로 합침: 최근 시각, 많은 횟수, 즐겨찾기(어느 쪽이든 켜져 있으면 유지)
+const mergeHistory = (
+    current: SearchHistoryItem[],
+    imported: SearchHistoryItem[]
+): SearchHistoryItem[] => {
+    const merged = new Map<string, SearchHistoryItem>();
+    for (const item of [...current, ...imported]) {
+        const existing = merged.get(item.query);
+        merged.set(
+            item.query,
+            existing
+                ? {
+                      ...existing,
+                      timestamp: Math.max(existing.timestamp, item.timestamp),
+                      frequency: Math.max(existing.frequency, item.frequency),
+                      isFavorite: existing.isFavorite || item.isFavorite,
+                  }
+                : item
+        );
+    }
+    return Array.from(merged.values());
+};
+
 export const useSearchHistory = () => {
     // 지연 초기화로 첫 렌더부터 저장된 기록 사용
-    const [history, setHistory] = useState<SearchHistoryItem[]>(() =>
-        readStorageArray(STORAGE_KEY, normalizeHistoryItem)
-    );
+    const [history, setHistory] = useState<SearchHistoryItem[]>(readHistory);
+
+    // 다른 탭의 변경을 반영 (오래된 목록으로 덮어쓰지 않도록)
+    useEffect(() => subscribeStorage(STORAGE_KEY, () => setHistory(readHistory())), []);
 
     // 기록이 바뀔 때마다 저장 (state updater 안에서 부수효과를 일으키지 않도록 effect로 분리)
     useEffect(() => {
@@ -67,7 +109,7 @@ export const useSearchHistory = () => {
                 type: getSearchType(query),
             };
 
-            return [newItem, ...filtered].slice(0, 50);
+            return trimHistory([newItem, ...filtered]);
         });
     };
 
@@ -150,43 +192,15 @@ export const useSearchHistory = () => {
 
                     const importedHistory: SearchHistoryItem[] = cleanedHistory;
 
-                    setHistory((prev) => {
-                        let newHistory: SearchHistoryItem[];
-
-                        if (mergeMode === 'replace') {
-                            newHistory = importedHistory;
-                        } else {
-                            // 병합 모드: 기존 데이터와 가져온 데이터를 합치고 중복 제거
-                            const combined = [...prev, ...importedHistory];
-                            const uniqueHistory = new Map<string, SearchHistoryItem>();
-
-                            // 더 최근 데이터 또는 더 높은 빈도를 우선
-                            combined.forEach((item) => {
-                                const existing = uniqueHistory.get(item.query);
-                                if (
-                                    !existing ||
-                                    item.timestamp > existing.timestamp ||
-                                    item.frequency > existing.frequency
-                                ) {
-                                    uniqueHistory.set(item.query, {
-                                        ...item,
-                                        frequency: existing
-                                            ? Math.max(existing.frequency, item.frequency)
-                                            : item.frequency,
-                                        isFavorite: existing
-                                            ? existing.isFavorite || item.isFavorite
-                                            : item.isFavorite,
-                                    });
-                                }
-                            });
-
-                            newHistory = Array.from(uniqueHistory.values())
-                                .sort((a, b) => b.timestamp - a.timestamp)
-                                .slice(0, 50);
-                        }
-
-                        return newHistory;
-                    });
+                    setHistory((prev) =>
+                        trimHistory(
+                            sortByRecent(
+                                mergeMode === 'replace'
+                                    ? mergeHistory([], importedHistory)
+                                    : mergeHistory(prev, importedHistory)
+                            )
+                        )
+                    );
 
                     resolve(true);
                 } catch {

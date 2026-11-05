@@ -39,7 +39,7 @@ const WordDetailModal: React.FC<WordDetailModalProps> = ({ word, onClose }) => {
                 {forms.length > 0 && (
                     <div className='detail-row'>
                         <dt>표기·읽기</dt>
-                        <dd>{forms.join(', ')}</dd>
+                        <dd lang='ja'>{forms.join(', ')}</dd>
                     </div>
                 )}
                 {jlpt && (
