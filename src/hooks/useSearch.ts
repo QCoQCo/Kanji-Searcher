@@ -1,7 +1,17 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
-import { searchWords, fetchKanjiInfo, isNotFoundError } from '../apis/jishoApi';
+import { searchWords, fetchKanjiInfo, isNotFoundError, JISHO_PAGE_SIZE } from '../apis/jishoApi';
 import { isKanji } from '../utils/kanjiExtractor';
-import type { KanjiData, KanjiApiResponse, WordData, SearchSource, JLPTLevel } from '../types/kanji';
+import type {
+    KanjiData,
+    KanjiApiResponse,
+    WordData,
+    WordPaging,
+    SearchSource,
+    JLPTLevel,
+} from '../types/kanji';
+
+// 긴 문장을 붙여넣어도 요청이 과하게 나가지 않도록 한 번에 조회할 한자 수 제한
+export const MAX_KANJI_LOOKUP = 20;
 
 // all: 보여줄 결과를 전혀 받지 못함, words: 단어 검색 실패, kanji: 일부 한자 조회 실패
 export type SearchError = 'all' | 'words' | 'kanji';
@@ -14,6 +24,10 @@ interface SearchState {
     searchSource: SearchSource;
     hasSearched: boolean; // 검색을 한 번이라도 완료했는지 (첫 화면 안내 표시용)
     searchError: SearchError | null;
+    skippedKanjiCount: number; // 제한을 넘어 조회하지 않은 한자 수
+    wordPaging: WordPaging | null; // 단어 목록의 페이지 정보 (단어 검색이 실패하면 null)
+    loadingMore: boolean;
+    loadMoreFailed: boolean;
 }
 
 interface SearchOptions {
@@ -27,9 +41,11 @@ interface UseSearchReturn extends SearchState {
     handleWordClick: (
         wordObj: WordData,
         extractedKanji: string,
-        restoreWordResults?: WordData[]
+        restoreWordResults?: WordData[],
+        restoreWordPaging?: WordPaging | null
     ) => Promise<boolean>;
     handleManualSearch: (query?: string, options?: SearchOptions) => void;
+    loadMoreWords: () => Promise<void>;
 }
 
 function parseKanjiApiResponse(data: KanjiApiResponse): KanjiData {
@@ -60,6 +76,10 @@ export function useSearch(
         searchSource: 'manual',
         hasSearched: false,
         searchError: null,
+        skippedKanjiCount: 0,
+        wordPaging: null,
+        loadingMore: false,
+        loadMoreFailed: false,
     });
 
     // 가장 최근 검색 요청 번호 (늦게 도착한 이전 검색 결과가 최신 결과를 덮어쓰지 않도록)
@@ -78,7 +98,14 @@ export function useSearch(
             const requestId = ++latestRequestIdRef.current;
             const isStale = () => requestId !== latestRequestIdRef.current;
 
-            setState((prev) => ({ ...prev, loading: true, searchSource: source }));
+            // 진행 중이던 "더 보기"는 새 검색에 밀려 버려지므로 상태도 초기화
+            setState((prev) => ({
+                ...prev,
+                loading: true,
+                searchSource: source,
+                loadingMore: false,
+                loadMoreFailed: false,
+            }));
 
             // 단어 검색 (word-click이 아닌 경우에만)
             const searchesWords = source !== 'word-click';
@@ -98,7 +125,7 @@ export function useSearch(
             // 필터는 화면에서 적용하므로 조회한 한자를 모두 보관
             const kanjiChars = Array.from(new Set(Array.from(query).filter(isKanji)));
             const kanjiOutcomes = await Promise.all(
-                kanjiChars.map(async (ch): Promise<KanjiData | 'not-found' | 'failed'> => {
+                kanjiChars.slice(0, MAX_KANJI_LOOKUP).map(async (ch): Promise<KanjiData | 'not-found' | 'failed'> => {
                     try {
                         return parseKanjiApiResponse(await fetchKanjiInfo(ch));
                     } catch (error) {
@@ -126,9 +153,15 @@ export function useSearch(
                 ...prev,
                 kanjiResults,
                 wordResults: searchesWords ? wordResults : prev.wordResults,
+                wordPaging: searchesWords
+                    ? wordsFailed
+                        ? null
+                        : { query, page: 1, hasMore: wordResults.length >= JISHO_PAGE_SIZE }
+                    : prev.wordPaging,
                 loading: false,
                 hasSearched: true,
                 searchError,
+                skippedKanjiCount: Math.max(kanjiChars.length - MAX_KANJI_LOOKUP, 0),
             }));
 
             // 모두 실패한 검색은 기록에 남기지 않음
@@ -143,12 +176,18 @@ export function useSearch(
     );
 
     const handleWordClick = useCallback(
-        (wordObj: WordData, extractedKanji: string, restoreWordResults?: WordData[]) => {
+        (
+            wordObj: WordData,
+            extractedKanji: string,
+            restoreWordResults?: WordData[],
+            restoreWordPaging?: WordPaging | null
+        ) => {
             setState((prev) => ({
                 ...prev,
                 selectedWord: wordObj,
-                // 브레드크럼으로 돌아갈 때는 클릭 당시의 단어 목록을 복원 (word-click 검색은 목록을 새로 가져오지 않음)
+                // 브레드크럼으로 돌아갈 때는 클릭 당시의 단어 목록·페이지를 복원 (word-click 검색은 목록을 새로 가져오지 않음)
                 wordResults: restoreWordResults ?? prev.wordResults,
+                wordPaging: restoreWordResults ? (restoreWordPaging ?? null) : prev.wordPaging,
             }));
             return handleSearch(extractedKanji, 'word-click');
         },
@@ -157,18 +196,56 @@ export function useSearch(
 
     const handleManualSearch = useCallback(
         (query?: string, options?: SearchOptions) => {
-            if (query) {
+            const term = query?.trim();
+            if (term) {
                 setState((prev) => ({ ...prev, selectedWord: null }));
-                handleSearch(query, 'manual', options);
+                handleSearch(term, 'manual', options);
             }
         },
         [handleSearch]
     );
+
+    // 단어 목록의 다음 페이지를 이어 붙임
+    // 렌더 전에 연달아 호출돼도 같은 페이지를 두 번 붙이지 않도록 ref로도 막음
+    const loadingMoreRef = useRef(false);
+    const { wordPaging } = state;
+    const loadMoreWords = useCallback(async () => {
+        if (!wordPaging?.hasMore || loadingMoreRef.current) return;
+        loadingMoreRef.current = true;
+
+        // 그사이 새 검색이 시작되면 이 결과는 버림
+        const requestId = latestRequestIdRef.current;
+        const isStale = () => requestId !== latestRequestIdRef.current;
+        const nextPage = wordPaging.page + 1;
+
+        setState((prev) => ({ ...prev, loadingMore: true, loadMoreFailed: false }));
+        try {
+            const data = await searchWords(wordPaging.query, nextPage);
+            if (isStale()) return;
+            const moreWords = data.data || [];
+            setState((prev) => ({
+                ...prev,
+                wordResults: [...prev.wordResults, ...moreWords],
+                wordPaging: {
+                    ...wordPaging,
+                    page: nextPage,
+                    hasMore: moreWords.length >= JISHO_PAGE_SIZE,
+                },
+                loadingMore: false,
+            }));
+        } catch {
+            if (isStale()) return;
+            setState((prev) => ({ ...prev, loadingMore: false, loadMoreFailed: true }));
+        } finally {
+            loadingMoreRef.current = false;
+        }
+    }, [wordPaging]);
 
     return {
         ...state,
         handleSearch,
         handleWordClick,
         handleManualSearch,
+        loadMoreWords,
     };
 }

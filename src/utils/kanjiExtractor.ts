@@ -4,10 +4,11 @@
 
 import type { WordData } from '../types/kanji';
 
-// 한자: Unicode Script=Han (CJK 통합 한자 + 확장 영역 + 々, 〇)
+// 한자: Unicode Script=Han (CJK 통합 한자 + 확장 영역)
+// 々·〻(반복 기호), 〇은 kanjiapi에 정보가 없으므로 개별 한자에서는 제외 (단어 표기로는 ONLY_KANJI_REGEX에서 인정)
 // 주의: /g 정규식은 .test()에서 lastIndex 상태가 남으므로 판정용과 추출용을 분리한다
-const KANJI_REGEX = /\p{Script=Han}/u;
-const KANJI_REGEX_GLOBAL = /\p{Script=Han}/gu;
+const KANJI_REGEX = /(?![々〻〇])\p{Script=Han}/u;
+const KANJI_REGEX_GLOBAL = /(?![々〻〇])\p{Script=Han}/gu;
 const ONLY_KANJI_REGEX = /^\p{Script=Han}+$/u;
 
 /**

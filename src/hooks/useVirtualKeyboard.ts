@@ -80,6 +80,9 @@ export function useVirtualKeyboard() {
             // 가상 키보드가 활성화되어 있을 때만 처리
             if (!isVisible) return;
 
+            // 상세 모달이 열려 있으면 입력을 모달에 맡김 (뒤의 검색어가 바뀌거나 Esc가 함께 처리되지 않도록)
+            if (document.querySelector('dialog[open]')) return;
+
             // Cmd/Ctrl/Alt 조합(복사·붙여넣기·새로고침 등)은 브라우저 기본 동작에 맡김
             if (event.metaKey || event.ctrlKey || event.altKey) return;
 

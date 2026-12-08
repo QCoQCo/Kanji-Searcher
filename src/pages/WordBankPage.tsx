@@ -91,8 +91,12 @@ const WordBankPage: React.FC = () => {
                     <div className='word-bank-empty'>
                         <p>No saved words yet.</p>
                         <p>
-                            Save words with the ⭐ button on the{' '}
-                            <Link to='/random-words'>Random Words</Link> page.
+                            Save words with the ☆ button on the{' '}
+                            <Link to='/random-words'>Random Words</Link> page,
+                        </p>
+                        <p>
+                            or open a word with the + button in <Link to='/'>Search</Link>{' '}
+                            results and save it there.
                         </p>
                     </div>
                 )}

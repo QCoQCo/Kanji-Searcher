@@ -1,0 +1,54 @@
+.jlpt-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 12px 0 8px;
+}
+
+.jlpt-filter-title {
+    margin-right: 4px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #aaa;
+}
+
+.jlpt-filter-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border: 1px solid #444;
+    border-radius: 999px;
+    font-size: 14px;
+    color: #aaa;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.2s ease;
+}
+
+.jlpt-filter-option:hover {
+    border-color: #777;
+}
+
+/* 켜진 레벨 강조 */
+.jlpt-filter-option:has(input:checked) {
+    background: rgba(0, 255, 136, 0.1);
+    border-color: rgba(0, 255, 136, 0.5);
+    color: #00ff88;
+}
+
+.jlpt-filter-option input {
+    accent-color: #00b366;
+    cursor: pointer;
+}
+
+/* 체크박스에 포커스가 가면 알약 전체에 표시 */
+.jlpt-filter-option:has(input:focus-visible) {
+    outline: 2px solid #00ff88;
+    outline-offset: 2px;
+}
+
+.jlpt-filter-option input:focus-visible {
+    outline: none;
+}

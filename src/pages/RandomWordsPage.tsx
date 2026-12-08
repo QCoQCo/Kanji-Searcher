@@ -132,8 +132,8 @@ const RandomWordsPage: React.FC = () => {
                 )}
 
                 {isLoading ? (
-                    <div className='loading-container'>
-                        <div className='loading-spinner'></div>
+                    <div className='random-loading'>
+                        <div className='random-loading-spinner'></div>
                         <p>Loading vocabulary...</p>
                     </div>
                 ) : currentWords.length > 0 ? (

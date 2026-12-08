@@ -60,6 +60,13 @@ export interface KanjiApiResponse {
 export type SearchSource = 'manual' | 'word-click' | 'kanji-click';
 
 // 브레드크럼 아이템 타입
+// 단어 목록의 페이지 정보 (Jisho는 한 페이지에 20개씩 응답)
+export interface WordPaging {
+    query: string;
+    page: number; // 지금까지 불러온 마지막 페이지
+    hasMore: boolean;
+}
+
 export interface BreadcrumbItem {
     id: string;
     label: string;
@@ -67,5 +74,6 @@ export interface BreadcrumbItem {
     type: SearchSource;
     word?: WordData; // 단어 클릭으로 생긴 항목이면 클릭한 단어 (돌아갈 때 선택 단어 복원용)
     wordResults?: WordData[]; // 단어 클릭 당시 화면의 단어 목록 (돌아갈 때 목록 복원용)
+    wordPaging?: WordPaging | null; // 그 목록의 페이지 정보 ("더 보기"를 이어서 할 수 있도록)
     timestamp: number;
 }

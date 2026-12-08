@@ -1,30 +1,17 @@
 const axios = require('axios');
 
+// 앱과 같은 출처에서만 호출하므로 CORS 헤더는 두지 않음 (다른 사이트의 브라우저 코드가 이 함수를 쓰지 못하게)
+const jsonResponse = (statusCode, body, extraHeaders = {}) => ({
+  statusCode,
+  headers: { 'Content-Type': 'application/json', ...extraHeaders },
+  body: JSON.stringify(body)
+});
+
 exports.handler = async (event) => {
-  // CORS 헤더 설정
-  const headers = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'Content-Type',
-    'Access-Control-Allow-Methods': 'GET, OPTIONS'
-  };
-
-  // OPTIONS 요청 처리 (preflight)
-  if (event.httpMethod === 'OPTIONS') {
-    return {
-      statusCode: 200,
-      headers,
-      body: ''
-    };
-  }
-
   const { kanji } = event.queryStringParameters || {};
 
   if (!kanji) {
-    return {
-      statusCode: 400,
-      headers,
-      body: JSON.stringify({ error: 'Kanji character is required' })
-    };
+    return jsonResponse(400, { error: 'Kanji character is required' });
   }
 
   try {
@@ -33,17 +20,12 @@ exports.handler = async (event) => {
       timeout: 10000
     });
 
-    return {
-      statusCode: 200,
-      headers: {
-        ...headers,
-        'Content-Type': 'application/json',
-        // 한자 정보는 거의 바뀌지 않으므로 브라우저 하루, CDN 일주일 캐싱
-        'Cache-Control': 'public, max-age=86400, s-maxage=604800'
-      },
-      body: JSON.stringify(response.data)
-    };
+    // 한자 정보는 거의 바뀌지 않으므로 브라우저 하루, CDN 일주일 캐싱
+    return jsonResponse(200, response.data, {
+      'Cache-Control': 'public, max-age=86400, s-maxage=604800'
+    });
   } catch (error) {
+    // 자세한 원인은 함수 로그에만 남기고 응답에는 넣지 않음
     console.error('Kanji API failed:', {
       message: error.message,
       status: error.response?.status,
@@ -51,15 +33,6 @@ exports.handler = async (event) => {
     });
 
     // 응답이 없으면(타임아웃·네트워크) 502로 업스트림 실패를 표시
-    return {
-      statusCode: error.response?.status || 502,
-      headers,
-      body: JSON.stringify({
-        error: 'Failed to fetch kanji data',
-        details: error.message,
-        status: error.response?.status,
-        statusText: error.response?.statusText
-      })
-    };
+    return jsonResponse(error.response?.status || 502, { error: 'Failed to fetch kanji data' });
   }
 };

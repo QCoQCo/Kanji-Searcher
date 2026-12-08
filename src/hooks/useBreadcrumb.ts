@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import type { BreadcrumbItem, SearchSource, WordData } from '../types/kanji';
+import type { BreadcrumbItem, SearchSource, WordData, WordPaging } from '../types/kanji';
 
 // 검색 경로에 남기는 최대 항목 수 (오래된 것부터 제거)
 const MAX_BREADCRUMB_ITEMS = 10;
@@ -9,7 +9,13 @@ export function useBreadcrumb() {
 
     // 브레드크럼에 새 항목 추가
     const addBreadcrumbItem = useCallback(
-        (query: string, type: SearchSource, sourceData?: WordData, wordResults?: WordData[]) => {
+        (
+            query: string,
+            type: SearchSource,
+            sourceData?: WordData,
+            wordResults?: WordData[],
+            wordPaging?: WordPaging | null
+        ) => {
             const newItem: BreadcrumbItem = {
                 id: `${Date.now()}-${Math.random()}`,
                 label: generateLabel(query, type, sourceData),
@@ -17,6 +23,7 @@ export function useBreadcrumb() {
                 type,
                 word: sourceData,
                 wordResults,
+                wordPaging,
                 timestamp: Date.now(),
             };
 

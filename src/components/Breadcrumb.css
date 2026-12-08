@@ -4,7 +4,7 @@
     border-radius: 12px;
     padding: 16px 20px;
     margin: 16px 0;
-    animation: slideInRight 0.3s ease-out;
+    animation: breadcrumb-slide-in 0.3s ease-out;
 }
 
 .breadcrumb-header {
@@ -112,10 +112,11 @@
     margin: 0 2px;
 }
 
-@keyframes slideInRight {
+/* 왼쪽에서 들어옴 (오른쪽에서 들어오면 등장하는 동안 화면 밖으로 밀려 모바일에서 가로 스크롤이 생김) */
+@keyframes breadcrumb-slide-in {
     from {
         opacity: 0;
-        transform: translateX(20px);
+        transform: translateX(-20px);
     }
     to {
         opacity: 1;

@@ -237,6 +237,21 @@
     .keyboard-key-wide {
         min-width: 80px;
     }
+
+    .keyboard-container {
+        padding: 12px 8px;
+    }
+
+    .keyboard-row {
+        gap: 4px;
+    }
+
+    .keyboard-row:not(.keyboard-bottom-row) .keyboard-key {
+        flex: 1 1 0;
+        min-width: 0;
+        max-width: 36px;
+        padding: 8px 0;
+    }
 }
 
 @keyframes slideUp {

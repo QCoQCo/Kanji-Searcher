@@ -11,11 +11,14 @@ const REQUEST_TIMEOUT_MS = 15000;
 export const isNotFoundError = (error: unknown): boolean =>
     axios.isAxiosError(error) && error.response?.status === 404;
 
-const getWordSearchUrl = (keyword: string) => {
-    const encoded = encodeURIComponent(keyword);
+// Jisho는 한 페이지에 단어 20개씩 응답
+export const JISHO_PAGE_SIZE = 20;
+
+const getWordSearchUrl = (keyword: string, page: number) => {
+    const params = `keyword=${encodeURIComponent(keyword)}${page > 1 ? `&page=${page}` : ''}`;
     return isDevelopment
-        ? `/jisho-api/search/words?keyword=${encoded}`
-        : `/.netlify/functions/jisho-search?keyword=${encoded}`;
+        ? `/jisho-api/search/words?${params}`
+        : `/.netlify/functions/jisho-search?${params}`;
 };
 
 const getKanjiInfoUrl = (kanji: string) => {
@@ -25,17 +28,34 @@ const getKanjiInfoUrl = (kanji: string) => {
         : `/.netlify/functions/kanji-info?kanji=${encoded}`;
 };
 
-// Jisho 단어 검색 (한자·가나·영어 키워드 모두 가능)
-export const searchWords = async (keyword: string): Promise<JishoApiResponse> => {
-    try {
-        const response = await axios.get<JishoApiResponse>(getWordSearchUrl(keyword), {
-            timeout: REQUEST_TIMEOUT_MS,
-        });
-        return response.data;
-    } catch (error) {
-        console.error('API call failed:', error);
-        throw error;
+// Jisho 단어 검색 캐시 (진행 중인 요청도 공유, 오래된 것부터 제거)
+const MAX_WORD_SEARCH_CACHE = 100;
+const wordSearchCache = new Map<string, Promise<JishoApiResponse>>();
+
+// Jisho 단어 검색 (한자·가나·영어 키워드 모두 가능, page는 1부터)
+export const searchWords = (keyword: string, page = 1): Promise<JishoApiResponse> => {
+    const cacheKey = `${page}:${keyword}`;
+    const cached = wordSearchCache.get(cacheKey);
+    if (cached) {
+        return cached;
     }
+
+    const request = axios
+        .get<JishoApiResponse>(getWordSearchUrl(keyword, page), { timeout: REQUEST_TIMEOUT_MS })
+        .then((response) => response.data)
+        .catch((error) => {
+            // 실패한 요청은 캐시에서 제거해 다음에 재시도할 수 있게 함
+            wordSearchCache.delete(cacheKey);
+            console.error('API call failed:', error);
+            throw error;
+        });
+
+    wordSearchCache.set(cacheKey, request);
+    if (wordSearchCache.size > MAX_WORD_SEARCH_CACHE) {
+        const oldest = wordSearchCache.keys().next().value;
+        if (oldest !== undefined) wordSearchCache.delete(oldest);
+    }
+    return request;
 };
 
 // 한자 정보 캐시 (한 번 조회한 한자는 재요청하지 않음, 진행 중인 요청도 공유)

@@ -1,0 +1,13 @@
+.stroke-image-missing {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 150px;
+    height: 150px;
+    max-width: 100%;
+    border: 1px dashed #555;
+    border-radius: 8px;
+    color: #888;
+    font-size: 13px;
+    text-align: center;
+}

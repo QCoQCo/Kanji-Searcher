@@ -1,10 +1,10 @@
 import React from 'react';
 import DetailModal from './DetailModal';
+import KanjiStrokeImage from './KanjiStrokeImage';
 import type { KanjiData } from '../types/kanji';
 
 interface KanjiDetailModalProps {
     kanji: KanjiData;
-    gifUrl: string | null;
     onClose: () => void;
 }
 
@@ -15,7 +15,7 @@ function formatGrade(grade: number): string {
     return '인명용 한자';
 }
 
-const KanjiDetailModal: React.FC<KanjiDetailModalProps> = ({ kanji, gifUrl, onClose }) => {
+const KanjiDetailModal: React.FC<KanjiDetailModalProps> = ({ kanji, onClose }) => {
     // 값이 있는 항목만 표시
     const rows: { label: string; value: string; lang?: string }[] = [
         { label: '음독', value: kanji.readings.on.join(', '), lang: 'ja' },
@@ -34,15 +34,7 @@ const KanjiDetailModal: React.FC<KanjiDetailModalProps> = ({ kanji, gifUrl, onCl
 
     return (
         <DetailModal title={kanji.kanji} onClose={onClose}>
-            {gifUrl && (
-                <img
-                    className='detail-gif'
-                    src={gifUrl}
-                    alt={`${kanji.kanji} 획순`}
-                    width={150}
-                    height={150}
-                />
-            )}
+            <KanjiStrokeImage kanji={kanji.kanji} className='detail-gif' />
             <dl className='detail-list'>
                 {rows.map((row) => (
                     <div key={row.label} className='detail-row'>
