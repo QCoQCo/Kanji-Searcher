@@ -51,6 +51,7 @@
 /* 긴 읽기·의미는 줄 수로 생략하고 전체 내용은 "자세히 보기"에서 확인
  * 내용이 짧아도 같은 줄 수만큼 자리를 잡아, 어떤 한자든 카드 높이가 같아지도록 함 */
 .kanji-readings,
+.kanji-hanja,
 .kanji-meanings {
     font-size: 1rem;
     line-height: 1.5;
@@ -59,7 +60,8 @@
     overflow: hidden;
 }
 
-.kanji-readings.on {
+.kanji-readings.on,
+.kanji-hanja {
     -webkit-line-clamp: 1;
     min-height: 1.5em;
 }
@@ -107,6 +109,7 @@
     }
 
     .kanji-readings,
+    .kanji-hanja,
     .kanji-meanings {
         font-size: 0.9rem;
     }
@@ -133,6 +136,7 @@
     }
 
     .kanji-readings,
+    .kanji-hanja,
     .kanji-meanings {
         font-size: 0.85rem;
     }

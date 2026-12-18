@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import './KanjiList.css';
 import KanjiDetailModal from './KanjiDetailModal';
 import KanjiStrokeImage from './KanjiStrokeImage';
+import { useHanjaTable } from '../hooks/useHanjaTable';
 import type { KanjiData } from '../types/kanji';
 
 // 읽기·의미가 없는 한자도 있음 (예: 畑은 음독 없음)
@@ -14,6 +15,13 @@ interface KanjiListProps {
 
 const KanjiList: React.FC<KanjiListProps> = ({ results }) => {
     const [detailKanji, setDetailKanji] = useState<KanjiData | null>(null);
+    const { table: hanjaTable, failed: hanjaFailed } = useHanjaTable();
+
+    // 표에 없는 글자는 한국 음이 없는 것인지(込 등) 데이터 범위 밖인지(상용한자가 아닌 鰯 등) 구분할 수 없어 '정보 없음'으로 표시
+    const renderHanja = (kanji: string) => {
+        if (!hanjaTable) return hanjaFailed ? '정보 없음' : '…';
+        return hanjaTable[kanji]?.join(' / ') ?? '정보 없음';
+    };
 
     if (results.length === 0) return <div>검색 결과가 없습니다.</div>;
     return (
@@ -32,6 +40,9 @@ const KanjiList: React.FC<KanjiListProps> = ({ results }) => {
                             </div>
                             <div className='kanji-readings kun'>
                                 훈독: {renderReadings(kanji.readings.kun)}
+                            </div>
+                            <div className='kanji-hanja'>
+                                한국 한자음: {renderHanja(kanji.kanji)}
                             </div>
                             <div className='kanji-meanings'>의미: {kanji.meanings.join(', ') || '없음'}</div>
                             <div className='kanji-jlpt'>JLPT: {kanji.jlpt ?? '정보 없음'}</div>

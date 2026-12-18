@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import type { WordData } from '../types/kanji';
 import { formatJLPT } from '../utils/jlpt';
 import { handleActivationKey } from '../utils/a11y';
+import { getWordHanja } from '../utils/hanja';
+import { useHanjaTable } from '../hooks/useHanjaTable';
 import './WordCard.css';
 
 export type CardDisplayMode = 'full' | 'flashcard';
@@ -22,6 +24,7 @@ const formatPartOfSpeech = (partsOfSpeech?: string[]) => {
 
 const WordCard: React.FC<WordCardProps> = ({ word, mode, front, isSaved, onToggleSave }) => {
     const [revealed, setRevealed] = useState(false);
+    const { table: hanjaTable } = useHanjaTable();
 
     const isFlashcard = mode === 'flashcard';
     const showAll = !isFlashcard || revealed;
@@ -63,11 +66,19 @@ const WordCard: React.FC<WordCardProps> = ({ word, mode, front, isSaved, onToggl
                         // 단어 앞면에서는 읽기도 가림 (한자 읽기 연습) — 가나 전용 단어는 읽기가 곧 표기이므로 표시
                         const hideReading =
                             isFlashcard && !revealed && front === 'word' && !!jp.word;
+                        // 한국 한자음은 음독 힌트가 되므로 답이 공개된 상태에서만 표시
+                        const hanja =
+                            showAll && hanjaTable ? getWordHanja(jp.word, hanjaTable) : null;
                         return (
                             <div key={index} className='japanese-item'>
                                 {jp.word && <span className='japanese-word'>{jp.word}</span>}
                                 {!hideReading && (
                                     <span className='japanese-reading'>{jp.reading}</span>
+                                )}
+                                {hanja && (
+                                    <span className='word-hanja' lang='ko' title={hanja.detail}>
+                                        {hanja.text}
+                                    </span>
                                 )}
                             </div>
                         );

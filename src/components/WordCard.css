@@ -65,6 +65,14 @@
     color: #f9a825;
 }
 
+/* 한국 한자음: 읽기 아래 보조 정보 */
+.word-hanja {
+    display: block;
+    margin-top: 0.25rem;
+    color: #aaa;
+    font-size: 0.9rem;
+}
+
 .flashcard-hint {
     margin-top: 1.25rem;
     color: #aaa;
