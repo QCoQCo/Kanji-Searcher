@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
-import { searchWords, fetchKanjiInfo, isNotFoundError, JISHO_PAGE_SIZE } from '../apis/jishoApi';
+import { searchWords, fetchKanjiInfo, isNotFoundError, isFullFirstPage } from '../apis/jishoApi';
 import { isKanji } from '../utils/kanjiExtractor';
 import type {
     KanjiData,
@@ -156,7 +156,12 @@ export function useSearch(
                 wordPaging: searchesWords
                     ? wordsFailed
                         ? null
-                        : { query, page: 1, hasMore: wordResults.length >= JISHO_PAGE_SIZE }
+                        : {
+                              query,
+                              page: 1,
+                              pageSize: wordResults.length,
+                              hasMore: isFullFirstPage(wordResults.length),
+                          }
                     : prev.wordPaging,
                 loading: false,
                 hasSearched: true,
@@ -229,7 +234,7 @@ export function useSearch(
                 wordPaging: {
                     ...wordPaging,
                     page: nextPage,
-                    hasMore: moreWords.length >= JISHO_PAGE_SIZE,
+                    hasMore: moreWords.length >= wordPaging.pageSize,
                 },
                 loadingMore: false,
             }));

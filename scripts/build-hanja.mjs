@@ -3,6 +3,7 @@
 // 데이터: 유니코드 Unihan DB (Unicode License v3)
 //   https://www.unicode.org/Public/UCD/latest/ucd/Unihan.zip  (Unicode 18.0.0으로 작성·확인)
 //   받아서 압축을 푼 폴더를 인자로 넘긴다. Unihan 파일은 저장소에 넣지 않는다.
+//   만든 표를 배포할 때는 public/data/LICENSE-UNICODE.txt를 함께 둔다 (https://www.unicode.org/license.txt 원문).
 //
 // 사용법: node scripts/build-hanja.mjs <Unihan 폴더> [--dry-run]
 //   --dry-run: public/data/hanja-ko.json을 쓰지 않고 결과만 출력

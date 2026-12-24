@@ -11,8 +11,11 @@ const REQUEST_TIMEOUT_MS = 15000;
 export const isNotFoundError = (error: unknown): boolean =>
     axios.isAxiosError(error) && error.response?.status === 404;
 
-// Jisho는 한 페이지에 단어 20개씩 응답
-export const JISHO_PAGE_SIZE = 20;
+// Jisho의 한 페이지는 검색어에 따라 10개(한자·가나·로마자) 또는 20개(영어)
+// 첫 페이지가 그 단위로 꽉 찼을 때만 다음 페이지가 있을 수 있음
+const JISHO_PAGE_UNIT = 10;
+export const isFullFirstPage = (count: number): boolean =>
+    count > 0 && count % JISHO_PAGE_UNIT === 0;
 
 const getWordSearchUrl = (keyword: string, page: number) => {
     const params = `keyword=${encodeURIComponent(keyword)}${page > 1 ? `&page=${page}` : ''}`;

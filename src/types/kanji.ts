@@ -60,10 +60,11 @@ export interface KanjiApiResponse {
 export type SearchSource = 'manual' | 'word-click' | 'kanji-click';
 
 // 브레드크럼 아이템 타입
-// 단어 목록의 페이지 정보 (Jisho는 한 페이지에 20개씩 응답)
+// 단어 목록의 페이지 정보
 export interface WordPaging {
     query: string;
     page: number; // 지금까지 불러온 마지막 페이지
+    pageSize: number; // 첫 페이지의 단어 수 (이보다 적게 온 페이지가 마지막)
     hasMore: boolean;
 }
 

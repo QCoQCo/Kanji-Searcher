@@ -45,6 +45,24 @@ const Footer: React.FC = () => {
                                     KanjiAPI.dev
                                 </a>
                             </li>
+                            <li>
+                                <a
+                                    href='https://www.unicode.org/charts/unihan.html'
+                                    target='_blank'
+                                    rel='noopener noreferrer'
+                                >
+                                    Unicode Unihan Database
+                                </a>
+                            </li>
+                            <li>
+                                <a
+                                    href='/data/LICENSE-UNICODE.txt'
+                                    target='_blank'
+                                    rel='noopener noreferrer'
+                                >
+                                    Unicode License
+                                </a>
+                            </li>
                         </ul>
                     </div>
                 </div>
